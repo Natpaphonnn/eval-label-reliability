@@ -38,7 +38,37 @@
         }
       },
       "cost_usd": 0.4384
+    },
+    {
+      "batch": "msgbatch_019JyFEFigwLQ7CoX1kKwt1U",
+      "kind": "judge",
+      "set": "judge",
+      "collected": "2026-12-01T16:03:53+00:00",
+      "succeeded": 1427,
+      "errored": 0,
+      "tokens": {
+        "claude-haiku-5-5": {
+          "input": 1552538,
+          "output": 30398
+        }
+      },
+      "cost_usd": 0.0852
+    },
+    {
+      "batch": "msgbatch_01FbEre8RrizWJtrc4VHeMpz",
+      "kind": "sample",
+      "set": "full",
+      "collected": "2026-12-01T16:06:14+00:00",
+      "succeeded": 4370,
+      "errored": 0,
+      "tokens": {
+        "claude-sonnet-5-5": {
+          "input": 553708,
+          "output": 1536220
+        }
+      },
+      "cost_usd": 8.2348
     }
   ],
-  "total_usd": 0.6641
+  "total_usd": 8.9841
 }

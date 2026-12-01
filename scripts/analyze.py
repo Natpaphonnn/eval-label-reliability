@@ -316,7 +316,8 @@ def analyse_cell(df_cell, ycol, B, rng):
             "auroc_ceiling_plugin": auroc_ceiling(q) if len(q) <= 400 else None,
             "kappa_ceiling_plugin": kappa_ceiling(q),
         }
-        res["rules"][key]["retest_agreement"]["ci"] = [1 - c for c in reversed(res["rules"][key]["flip"]["ci"])]
+        res["rules"][key]["retest_agreement"]["ci"] = [None if c is None else 1 - c
+                                                       for c in reversed(res["rules"][key]["flip"]["ci"])]
     Fodd = {m: float(t[f"Fodd_{m}"].mean()) for m in ODD_M}
     res["maj_retest_by_m_empirical"] = {m: 1 - f for m, f in Fodd.items()}
     for target in (0.90, 0.95):
@@ -358,6 +359,9 @@ def main():
                 continue
             for od in outcome_defs(bm):
                 ycol = f"y_{od}"
+                if per_item(cell, ycol).empty:  # e.g. XSTest samples not yet judged
+                    print(bm, model, od, "SKIPPED (no graded samples)", flush=True)
+                    continue
                 res, t = analyse_cell(cell, ycol, a.boot, rng)
                 out["cells"].setdefault(bm, {}).setdefault(model, {})[od] = res
                 lo, hi = jeffreys(t.x, t.k)
@@ -372,7 +376,7 @@ def main():
         tabs = {}
         for model in S.MODELS.values():
             cell = df[(df.benchmark == bm) & (df.model == model)]
-            if not cell.empty:
+            if not cell.empty and not per_item(cell, "y_primary").empty:
                 tabs[model] = item_rule_table(per_item(cell, "y_primary")).set_index("item_id")
         for m1, m2 in itertools.combinations(tabs, 2):
             common = tabs[m1].index.intersection(tabs[m2].index)

@@ -1,5 +1,5 @@
 {
- "spent_usd": 0.6641,
+ "spent_usd": 8.9841,
  "cap_usd": 40.0,
  "per_model": {
   "claude-haiku-5-5": {
@@ -9,8 +9,8 @@
   },
   "claude-sonnet-5-5": {
    "estimate_usd": 8.413,
-   "actual_usd": 0.0,
-   "actual_over_estimate": null
+   "actual_usd": 8.2348,
+   "actual_over_estimate": 0.979
   },
   "claude-opus-5-5": {
    "estimate_usd": 19.8233,
@@ -20,9 +20,8 @@
  },
  "ratio_used_for_projection": 1.008,
  "remaining_models": [
-  "claude-sonnet-5-5",
   "claude-opus-5-5"
  ],
- "projected_total_usd": 29.44,
+ "projected_total_usd": 29.19,
  "within_cap": true
 }
