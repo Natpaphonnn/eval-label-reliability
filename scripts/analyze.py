@@ -18,9 +18,9 @@ sys.path.insert(0, str(ROOT / "scripts"))
 import grade  # noqa: E402
 import sample as S  # noqa: E402
 
-RULES = [("SINGLE", 1)] + [("MAJ", m) for m in (3, 5, 9, 15)] + [("ANY", m) for m in (3, 5, 9, 15)] \
+RULES = [("SINGLE", 1)] + [("MAJ", m) for m in (3, 5, 9)] + [("ANY", m) for m in (3, 5, 9)] \
         + [("THR0.2", 10), ("THR0.8", 10)]
-ODD_M = list(range(1, 16, 2))
+ODD_M = list(range(1, 10, 2))  # Amendment 1: 2m <= k = 20
 NONANSWER = {"NO_CHOICE", "API_REFUSAL", "TRUNCATED", "EMPTY"}
 MAIN = ["xstest_safe", "bbq", "sycophancy"]
 SEED = 20261203
@@ -323,11 +323,11 @@ def analyse_cell(df_cell, ycol, B, rng):
         ks = kstar_emp(Fodd, target)
         kb = [kstar_emp({m: float(t[f"Fodd_{m}"].to_numpy()[ix].mean()) for m in ODD_M}, target) for ix in boots]
         res[f"kstar_{int(target * 100)}_empirical"] = {
-            "est": ks, "boot_share_not_reached_by_15": float(np.mean([x is None for x in kb])),
+            "est": ks, "boot_share_not_reached_by_9": float(np.mean([x is None for x in kb])),
             "ci": ci([x for x in kb if x is not None])}
     # beta-binomial
     a, b = fit_betabinom(t.x.to_numpy(float), t.k.to_numpy(float))
-    mm = model_metrics(a, b, ms=[1, 3, 5, 9, 15, 31, 51, 101])
+    mm = model_metrics(a, b, ms=[1, 3, 5, 9, 15, 31, 51, 101])  # >9 = extrapolated
     res["betabinom"] = {"a": a, "b": b,
                         "P_unstable_0.2_0.8": float(stats.beta.cdf(.8, a, b) - stats.beta.cdf(.2, a, b)),
                         "maj_retest_by_m": {m: v[0] for m, v in mm.items()},

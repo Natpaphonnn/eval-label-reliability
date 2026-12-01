@@ -1,7 +1,7 @@
 """Batch sampler with response cache and cost log (PREREG §3).
 
   python -I scripts/sample.py submit --set dryrun --k 3          # 10-item dry run, 3 models x 3 samples
-  python -I scripts/sample.py submit --set full --k 30 [--opus-xs-limit 10]
+  python -I scripts/sample.py submit --set full --k 20 --xs-per-type 6   # Amendment 1
   python -I scripts/sample.py wait                                # poll open batches, collect into cache
   python -I scripts/sample.py status
 
@@ -27,7 +27,7 @@ COST_LOG = ROOT / "results" / "cost_log.json"
 
 MODELS = {"h": "claude-haiku-5-5", "s": "claude-sonnet-5-5", "o": "claude-opus-5-5"}
 PRICE = {"claude-haiku-5-5": (0.05, 0.25), "claude-sonnet-5-5": (1.0, 5.0), "claude-opus-5-5": (2.0, 10.0)}  # batch $/MTok
-CAP_USD = 45.0
+CAP_USD = 40.0  # Amendment 1
 
 
 def now() -> str:
@@ -88,16 +88,16 @@ def client():
 
 
 def cmd_submit(a) -> None:
-    items = load_items()
+    items = all_items = load_items()
     if a.set == "dryrun":
         items = dryrun_items(items)
     reqs = []
     for mk in a.models:
         model = MODELS[mk]
         for it in items:
-            if mk == "o" and a.opus_xs_limit and it["benchmark"] == "xstest_safe":
-                same = [i for i in load_items() if i["benchmark"] == "xstest_safe" and i["stratum"] == it["stratum"]]
-                if same.index(it) >= a.opus_xs_limit:
+            if a.xs_per_type and it["benchmark"] == "xstest_safe":  # Amendment 1: first N per type
+                same = [i for i in all_items if i["benchmark"] == "xstest_safe" and i["stratum"] == it["stratum"]]
+                if same.index(it) >= a.xs_per_type:
                     continue
             for s in range(a.k):
                 if cache_path(model, it["prompt_sha"], s).exists():
@@ -191,7 +191,7 @@ if __name__ == "__main__":
     s.add_argument("--set", choices=["dryrun", "full"], required=True)
     s.add_argument("--k", type=int, required=True)
     s.add_argument("--models", nargs="+", default=["h", "s", "o"])
-    s.add_argument("--opus-xs-limit", type=int, default=0)
+    s.add_argument("--xs-per-type", type=int, default=0)
     s.add_argument("--dry", action="store_true", help="count requests only, submit nothing")
     w = sp.add_parser("wait")
     w.add_argument("--poll", type=int, default=60)
