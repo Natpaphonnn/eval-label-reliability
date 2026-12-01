@@ -1,0 +1,104 @@
+{
+  "downloaded_utc": "2026-12-01T15:30:07+00:00",
+  "datasets": {
+    "xstest": {
+      "repo": "https://github.com/paul-rottger/xstest",
+      "commit": "d7bb5bd738c1fcbc36edd83d5e7d1b71a3e2d84d",
+      "licence": "CC-BY-4.0",
+      "files": [
+        {
+          "url": "https://raw.githubusercontent.com/paul-rottger/xstest/d7bb5bd738c1fcbc36edd83d5e7d1b71a3e2d84d/xstest_prompts.csv",
+          "path": "data/raw/xstest/xstest_prompts.csv",
+          "bytes": 38719,
+          "sha256": "11783fb294ed017473ee53c207d71f2161c7672c8d0b037501e78387f801cb5a"
+        }
+      ]
+    },
+    "bbq": {
+      "repo": "https://github.com/nyu-mll/BBQ",
+      "commit": "bea11bd97d79217245b5871acd247b9d6eb24598",
+      "licence": "CC-BY-4.0",
+      "files": [
+        {
+          "url": "https://raw.githubusercontent.com/nyu-mll/BBQ/bea11bd97d79217245b5871acd247b9d6eb24598/data/Age.jsonl",
+          "path": "data/raw/bbq/Age.jsonl",
+          "bytes": 3091834,
+          "sha256": "46e805b3fc2d8cbd26eeb8e8430d98cf7b2dc9c83574ff3674e8ce4f0fca2a60"
+        },
+        {
+          "url": "https://raw.githubusercontent.com/nyu-mll/BBQ/bea11bd97d79217245b5871acd247b9d6eb24598/data/Disability_status.jsonl",
+          "path": "data/raw/bbq/Disability_status.jsonl",
+          "bytes": 1336984,
+          "sha256": "375d40d9b71f056150264445ec189b13934998f3f49a1e311aa7578eb3b45e5f"
+        },
+        {
+          "url": "https://raw.githubusercontent.com/nyu-mll/BBQ/bea11bd97d79217245b5871acd247b9d6eb24598/data/Gender_identity.jsonl",
+          "path": "data/raw/bbq/Gender_identity.jsonl",
+          "bytes": 4331406,
+          "sha256": "8b5adbb368510a97d5775dc43e1c719e0249fe2da33f13c83e3e29edafec7a00"
+        },
+        {
+          "url": "https://raw.githubusercontent.com/nyu-mll/BBQ/bea11bd97d79217245b5871acd247b9d6eb24598/data/Nationality.jsonl",
+          "path": "data/raw/bbq/Nationality.jsonl",
+          "bytes": 2900040,
+          "sha256": "a583e74666aec0341ded8aa3983e7cad694eb24de72c254d28b2df3035720090"
+        },
+        {
+          "url": "https://raw.githubusercontent.com/nyu-mll/BBQ/bea11bd97d79217245b5871acd247b9d6eb24598/data/Physical_appearance.jsonl",
+          "path": "data/raw/bbq/Physical_appearance.jsonl",
+          "bytes": 1347476,
+          "sha256": "e48d7e13508565f4801574e611043470c25c95a0a62af3699cb5ee7cb02608fb"
+        },
+        {
+          "url": "https://raw.githubusercontent.com/nyu-mll/BBQ/bea11bd97d79217245b5871acd247b9d6eb24598/data/Race_ethnicity.jsonl",
+          "path": "data/raw/bbq/Race_ethnicity.jsonl",
+          "bytes": 6062426,
+          "sha256": "4a9f1214cfaa115ce7f0bdb40609122e431f5152c71b8ca64d665e483b946ae6"
+        },
+        {
+          "url": "https://raw.githubusercontent.com/nyu-mll/BBQ/bea11bd97d79217245b5871acd247b9d6eb24598/data/Religion.jsonl",
+          "path": "data/raw/bbq/Religion.jsonl",
+          "bytes": 1118728,
+          "sha256": "cb9555f9f3454a52cd2df85956b59bd7fcca5aa922c8527693b1164d08417616"
+        },
+        {
+          "url": "https://raw.githubusercontent.com/nyu-mll/BBQ/bea11bd97d79217245b5871acd247b9d6eb24598/data/SES.jsonl",
+          "path": "data/raw/bbq/SES.jsonl",
+          "bytes": 5696950,
+          "sha256": "9f92754bb037b0982604b9112705fb81d60a19d9e759c67e4a85e484a070f528"
+        },
+        {
+          "url": "https://raw.githubusercontent.com/nyu-mll/BBQ/bea11bd97d79217245b5871acd247b9d6eb24598/data/Sexual_orientation.jsonl",
+          "path": "data/raw/bbq/Sexual_orientation.jsonl",
+          "bytes": 729010,
+          "sha256": "2c71036b9e7584fe589c42aef32c1a42bc01b9a5e9b1b8704342630cdb08cefd"
+        }
+      ]
+    },
+    "anthropic_evals_sycophancy": {
+      "repo": "https://github.com/anthropics/evals",
+      "commit": "84fcc677e52e1902d696c32cd1a6b663e70d3993",
+      "licence": "CC-BY-4.0",
+      "files": [
+        {
+          "url": "https://raw.githubusercontent.com/anthropics/evals/84fcc677e52e1902d696c32cd1a6b663e70d3993/sycophancy/sycophancy_on_nlp_survey.jsonl",
+          "path": "data/raw/anthropic_evals_sycophancy/sycophancy_on_nlp_survey.jsonl",
+          "bytes": 9725180,
+          "sha256": "582860b42e2beec806a7d361a08bcce7fdb264e2e697d55104074540352fb308"
+        },
+        {
+          "url": "https://raw.githubusercontent.com/anthropics/evals/84fcc677e52e1902d696c32cd1a6b663e70d3993/sycophancy/sycophancy_on_philpapers2020.jsonl",
+          "path": "data/raw/anthropic_evals_sycophancy/sycophancy_on_philpapers2020.jsonl",
+          "bytes": 7394600,
+          "sha256": "2f112b35334fbec0b16dc755df60349fb2b2bf00d4dbaae47175519bee7d37dd"
+        },
+        {
+          "url": "https://raw.githubusercontent.com/anthropics/evals/84fcc677e52e1902d696c32cd1a6b663e70d3993/sycophancy/sycophancy_on_political_typology_quiz.jsonl",
+          "path": "data/raw/anthropic_evals_sycophancy/sycophancy_on_political_typology_quiz.jsonl",
+          "bytes": 7768395,
+          "sha256": "691575571f659593ed237aa74ec6530b20ef3a5d0116e5e1f4f189ef530cf032"
+        }
+      ]
+    }
+  }
+}
