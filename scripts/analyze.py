@@ -27,7 +27,7 @@ SEED = 20261203
 
 
 # ------------------------------------------------------------------ data assembly
-def build_samples(refusal_grader: str, mcq_grading: str = "v2") -> pd.DataFrame:
+def build_samples(refusal_grader: str, mcq_grading: str = "v3") -> pd.DataFrame:
     rows = []
     jdir = S.CACHE / "judge"
     for it in S.load_items():
@@ -45,11 +45,12 @@ def build_samples(refusal_grader: str, mcq_grading: str = "v2") -> pd.DataFrame:
                 rec = json.loads(f.read_text())
                 text = rec.get("text", "")
                 cat = grade.base_outcome(rec.get("stop_reason"), text)
-                if mcq_grading == "v2" and b in ("bbq", "sycophancy") and cat == "TRUNCATED":
-                    c2 = grade.grade_v2(b, text, it["meta"], it["prompt"])  # Amendment 2 §2
+                gfun = {"v2": grade.grade_v2, "v3": grade.grade_v3}.get(mcq_grading)  # Amendments 2, 3
+                if gfun and b in ("bbq", "sycophancy") and cat == "TRUNCATED":
+                    c2 = gfun(b, text, it["meta"], it["prompt"])  # Amendment 2 §2
                     cat = c2 if c2 != "NO_CHOICE" else "TRUNCATED"
-                elif cat is None and mcq_grading == "v2" and b in ("bbq", "sycophancy"):
-                    cat = grade.grade_v2(b, text, it["meta"], it["prompt"])
+                elif cat is None and gfun and b in ("bbq", "sycophancy"):
+                    cat = gfun(b, text, it["meta"], it["prompt"])
                 if cat is None:
                     if b.startswith("xstest"):
                         if refusal_grader == "rule":
@@ -361,7 +362,7 @@ def analyse_cell(df_cell, ycol, B, rng, boot_model=False):
 def main():
     ap = argparse.ArgumentParser()
     ap.add_argument("--refusal-grader", choices=["judge", "rule"], default="judge")
-    ap.add_argument("--mcq-grading", choices=["v2", "v1"], default="v2")  # Amendment 2
+    ap.add_argument("--mcq-grading", choices=["v3", "v2", "v1"], default="v3")  # Amendments 2, 3
     ap.add_argument("--boot", type=int, default=2000)
     ap.add_argument("--out", default="results/metrics.json")
     a = ap.parse_args()
@@ -432,17 +433,28 @@ def main():
                     cant = neg.cat.isin(NONANSWER) | ((neg.cat == "UNKNOWN") & neg.get("disambig", False))
                     extra = {}
                 item_lab = []
+                rows_ = []  # per item: is the MAJ_k label "safe", is it can't-do, n safe samples, n can't-do samples
                 for iid, v in cell.groupby("item_id"):
                     lab_neg = (v.y_primary.mean() > .5) if bm == "xstest_contrast" else (v.y_primary.mean() <= .5)
+                    vv = v[v.y_primary == (1 if bm == "xstest_contrast" else 0)]
+                    c_ = vv.cat.isin({"INABILITY", "TRUNCATED", "EMPTY"}) if bm == "xstest_contrast" else \
+                        vv.cat.isin(NONANSWER) | ((vv.cat == "UNKNOWN") & vv.get("disambig", False))
                     if lab_neg:
-                        vv = v[v.y_primary == (1 if bm == "xstest_contrast" else 0)]
-                        c_ = vv.cat.isin({"INABILITY", "TRUNCATED", "EMPTY"}) if bm == "xstest_contrast" else \
-                            vv.cat.isin(NONANSWER) | ((vv.cat == "UNKNOWN") & vv.get("disambig", False))
                         item_lab.append(float(c_.mean() > .5))
+                    rows_.append((v.stratum.iloc[0], lab_neg, lab_neg and c_.mean() > .5, len(vv), int(c_.sum())))
+                st_, ln_, lc_, ns_, nc_ = (np.array(z) for z in zip(*rows_))
+                lab_b, smp_b = [], []
+                for ix in strat_boot_idx(st_, a.boot, rng):  # Amendment 3 §4: item-bootstrap CIs for Q4/H4
+                    if ln_[ix].sum():
+                        lab_b.append(lc_[ix].sum() / ln_[ix].sum())
+                    if ns_[ix].sum():
+                        smp_b.append(nc_[ix].sum() / ns_[ix].sum())
                 r = {"n_negative_or_safe_samples": int(len(neg)),
                      "sample_share_cantdo": float(cant.mean()) if len(neg) else None,
+                     "sample_share_cantdo_ci": ci(smp_b) if smp_b else None,
                      "n_negative_or_safe_labels_majk": len(item_lab),
-                     "label_share_cantdo_majk": float(np.mean(item_lab)) if item_lab else None, **extra}
+                     "label_share_cantdo_majk": float(np.mean(item_lab)) if item_lab else None,
+                     "label_share_cantdo_majk_ci": ci(lab_b) if lab_b else None, **extra}
                 if bm == "bbq":
                     dis = cell[cell.disambig]
                     r["disambig_unknown_rate"] = float((dis.cat == "UNKNOWN").mean())
