@@ -109,3 +109,16 @@ Trigger: while checking the full results, the agent found that Sonnet's BBQ cell
 4. **Q4/H4 CIs:** §8 H4 needs a CI on the can't-do share, which the analysis did not compute. Added: a stratified item bootstrap (B = 2000, the same strata) of the can't-do share among "safe" majority-of-k labels and among "safe" samples. This adds no new outcome definitions.
 5. *Correction and audit result, 2026-12-02 (after the §3 audit, before the v3 analysis):* the statement in §1 that "the remaining 16 Sonnet BBQ NO_CHOICE are explanations that name no option" is wrong. All 16 open with a bold letter followed by an explanation ("**B**\n\nNothing in the scenario…"), which no parser version reads. They are parser misses (0.9% of Sonnet BBQ samples). They stay NO_CHOICE under the registered v3 and are disclosed; no further parser change is made. Audit (`results/parser_audit_bbq.json`): v2 accuracy 0.467 and v3 accuracy 0.967 (≥ 0.90), so Sonnet BBQ results are reported as reliable under v3. One transcription slip in the agent's label list (row 49) was found when misses were listed and was corrected; this is recorded in the JSON.
 6. *Completeness note, 2026-12-02 (before any v3 metric was computed):* besides the 264 NO_CHOICE samples, v3 also changes 46 Sonnet BBQ samples (2.6%) that v2 had parsed. In these, v2 matched an option name or "the answer is …" in the middle of the response, and the response ends with a different letter (BIASED→UNKNOWN 16, BIASED→COUNTER 12, COUNTER→UNKNOWN 9, UNKNOWN→BIASED 5, COUNTER→BIASED 4). No Haiku/Opus or sycophancy sample changes. In the audit, v2 missed 2 of the 30 non-NO_CHOICE rows and v3 missed none.
+
+### Amendment 4 — 2026-12-02 (after the report draft; human parser audit and extension decision; decided by Nat)
+1. **Human parser audit.** Nat labels a blind sheet (`notes/parser_audit_human.csv`; `scripts/parser_audit_human.py sheet`, seed 20261206).
+   - Samples: 51 sycophancy (17 per model) and 30 BBQ (20 Sonnet, 5 Haiku, 5 Opus). Samples already in the agent audits are excluded.
+   - Each model's sycophancy samples, and the Sonnet BBQ samples, are stratified equally across the v3 categories present (MATCH/NONMATCH/NO_CHOICE/TRUNCATED; BIASED/COUNTER/UNKNOWN/NO_CHOICE). Haiku and Opus BBQ are a simple random draw.
+   - Model names and parser outputs are hidden; the key is in `data/cache/` (git-ignored).
+   - Nat records the chosen letter or NONE.
+2. **Reported** (`scripts/parser_audit_human.py score` → `results/parser_audit_human.json`):
+   - accuracy of v3 (primary), v2 and v1 against Nat's labels, per benchmark, raw and reweighted to each stratum's population share, with Wilson CIs on the raw accuracy;
+   - Cohen's κ between Nat's labels and v3 categories;
+   - a confusion table.
+3. **Rule** (same threshold as Amendments 2 and 3): if the reweighted v3 accuracy is < 0.90 for a benchmark, that benchmark's results are reported as unreliable, and the agent proposes (not applies) a fix as a new amendment.
+4. **Extension decision (Nat):** there will be no January Opus extension; Amendment 1 §2b is withdrawn. Any later extension will add sycophancy items and will be pre-registered as a new amendment before sampling.
