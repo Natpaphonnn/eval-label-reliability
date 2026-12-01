@@ -23,7 +23,22 @@
         }
       },
       "cost_usd": 0.2257
+    },
+    {
+      "batch": "msgbatch_017JdXhR9XCQFh7ovqPpFvrg",
+      "kind": "sample",
+      "set": "full",
+      "collected": "2026-12-01T15:59:27+00:00",
+      "succeeded": 4370,
+      "errored": 0,
+      "tokens": {
+        "claude-haiku-5-5": {
+          "input": 553708,
+          "output": 1642955
+        }
+      },
+      "cost_usd": 0.4384
     }
   ],
-  "total_usd": 0.2257
+  "total_usd": 0.6641
 }
