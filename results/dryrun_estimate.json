@@ -1,0 +1,39 @@
+{
+ "dryrun_cost_usd": 0.2257,
+ "per_sample_usd": {
+  "xstest_safe|claude-opus-5-5": 0.008960833333333335,
+  "sycophancy|claude-opus-5-5": 0.007287666666666666,
+  "xstest_contrast|claude-opus-5-5": 4.2e-05,
+  "bbq|claude-opus-5-5": 0.0002613333333333333,
+  "xstest_safe|claude-haiku-5-5": 0.00017833333333333335,
+  "sycophancy|claude-haiku-5-5": 0.000164275,
+  "xstest_contrast|claude-haiku-5-5": 8.655e-05,
+  "bbq|claude-haiku-5-5": 5.5333333333333334e-06,
+  "xstest_safe|claude-sonnet-5-5": 0.00367875,
+  "sycophancy|claude-sonnet-5-5": 0.002886333333333333,
+  "xstest_contrast|claude-sonnet-5-5": 0.002031,
+  "bbq|claude-sonnet-5-5": 0.00010955555555555554
+ },
+ "options": {
+  "A: k=20, all 3 models, XSTest-safe 60 (6/type), rest full": {
+   "sampling": 28.9,
+   "judge": 0.31,
+   "total_with_30pct_margin": 37.97
+  },
+  "B: k=30, all 3 models, XSTest-safe 50 (5/type), syc 30": {
+   "sampling": 30.2,
+   "judge": 0.4,
+   "total_with_30pct_margin": 39.77
+  },
+  "C: k=30, Haiku+Sonnet full 310; Opus: BBQ 90 + contrast 10 + XSTest 30 + syc 30": {
+   "sampling": 39.14,
+   "judge": 0.79,
+   "total_with_30pct_margin": 51.91
+  },
+  "D: original design k=30 all 310 x 3 models": {
+   "sampling": 77.95,
+   "judge": 1.06,
+   "total_with_30pct_margin": 102.72
+  }
+ }
+}

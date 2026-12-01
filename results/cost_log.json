@@ -1,0 +1,29 @@
+{
+  "cap_usd": 45.0,
+  "batches": [
+    {
+      "batch": "msgbatch_01FpG8BB5pMsAX14bQLYzQvZ",
+      "kind": "sample",
+      "set": "dryrun",
+      "collected": "2026-12-01T15:38:42+00:00",
+      "succeeded": 90,
+      "errored": 0,
+      "tokens": {
+        "claude-haiku-5-5": {
+          "input": 2532,
+          "output": 13234
+        },
+        "claude-sonnet-5-5": {
+          "input": 2532,
+          "output": 13202
+        },
+        "claude-opus-5-5": {
+          "input": 2532,
+          "output": 14867
+        }
+      },
+      "cost_usd": 0.2257
+    }
+  ],
+  "total_usd": 0.2257
+}
