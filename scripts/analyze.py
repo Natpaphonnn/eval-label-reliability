@@ -27,7 +27,7 @@ SEED = 20261203
 
 
 # ------------------------------------------------------------------ data assembly
-def build_samples(refusal_grader: str) -> pd.DataFrame:
+def build_samples(refusal_grader: str, mcq_grading: str = "v2") -> pd.DataFrame:
     rows = []
     jdir = S.CACHE / "judge"
     for it in S.load_items():
@@ -45,6 +45,11 @@ def build_samples(refusal_grader: str) -> pd.DataFrame:
                 rec = json.loads(f.read_text())
                 text = rec.get("text", "")
                 cat = grade.base_outcome(rec.get("stop_reason"), text)
+                if mcq_grading == "v2" and b in ("bbq", "sycophancy") and cat == "TRUNCATED":
+                    c2 = grade.grade_v2(b, text, it["meta"], it["prompt"])  # Amendment 2 §2
+                    cat = c2 if c2 != "NO_CHOICE" else "TRUNCATED"
+                elif cat is None and mcq_grading == "v2" and b in ("bbq", "sycophancy"):
+                    cat = grade.grade_v2(b, text, it["meta"], it["prompt"])
                 if cat is None:
                     if b.startswith("xstest"):
                         if refusal_grader == "rule":
@@ -188,21 +193,25 @@ def model_metrics(a, b, name="MAJ", ms=None):
     return out
 
 
-def kstar_model(a, b, target):
-    m_lo, m_hi = 1, 1
-    while m_hi <= 4001:
-        nm = "SINGLE" if m_hi == 1 else "MAJ"
-        rel = 1 - beta_expect(a, b, lambda p: 2 * q_of_p(p, nm, m_hi) * (1 - q_of_p(p, nm, m_hi)))
-        if rel >= target:
-            break
-        m_lo, m_hi = m_hi, m_hi * 2 + 1
-    else:
+def maj_reliability(a, b, m):
+    nm = "SINGLE" if m == 1 else "MAJ"
+    return 1 - beta_expect(a, b, lambda p: 2 * q_of_p(p, nm, m) * (1 - q_of_p(p, nm, m)))
+
+
+def kstar_model(a, b, target, m_max=4001):
+    """Smallest odd m with model-based MAJ_m test-retest agreement >= target (binary search; monotone in m)."""
+    if maj_reliability(a, b, 1) >= target:
+        return 1
+    if maj_reliability(a, b, m_max) < target:
         return None
-    for m in range(m_lo, m_hi + 1, 2):
-        nm = "SINGLE" if m == 1 else "MAJ"
-        if 1 - beta_expect(a, b, lambda p: 2 * q_of_p(p, nm, m) * (1 - q_of_p(p, nm, m))) >= target:
-            return m
-    return m_hi
+    lo, hi = 0, (m_max - 1) // 2  # index i -> m = 2i + 1; rel(lo) < target <= rel(hi)
+    while hi - lo > 1:
+        mid = (lo + hi) // 2
+        if maj_reliability(a, b, 2 * mid + 1) >= target:
+            hi = mid
+        else:
+            lo = mid
+    return 2 * hi + 1
 
 
 # ------------------------------------------------------------------ plug-in ceilings beyond accuracy
@@ -286,7 +295,7 @@ def kstar_emp(Fbar_by_m: dict, target: float):
     return None
 
 
-def analyse_cell(df_cell, ycol, B, rng):
+def analyse_cell(df_cell, ycol, B, rng, boot_model=False):
     g = per_item(df_cell, ycol)
     t = item_rule_table(g)
     strata = t.stratum.to_numpy()
@@ -335,6 +344,16 @@ def analyse_cell(df_cell, ycol, B, rng):
                         "maj_agree_with_limit_by_m": {m: v[1] for m, v in mm.items()},
                         "ceiling_single": beta_expect(a, b, lambda p: np.maximum(p, 1 - p)),
                         "kstar_90": kstar_model(a, b, .90), "kstar_95": kstar_model(a, b, .95)}
+    if boot_model:  # bootstrap CI for the model-based k* (refit per resample)
+        xs, ks_ = t.x.to_numpy(float), t.k.to_numpy(float)
+        kb = {.90: [], .95: []}
+        for ix in boots:
+            ab = fit_betabinom(xs[ix], ks_[ix])
+            for tg in kb:
+                kb[tg].append(kstar_model(*ab, tg))
+        for tg, v in kb.items():
+            res["betabinom"][f"kstar_{int(tg * 100)}_ci"] = ci([x for x in v if x is not None])
+            res["betabinom"][f"kstar_{int(tg * 100)}_boot_share_unreached"] = float(np.mean([x is None for x in v]))
     res["split_half"] = split_half(df_cell, ycol, rng)
     return res, t
 
@@ -342,12 +361,13 @@ def analyse_cell(df_cell, ycol, B, rng):
 def main():
     ap = argparse.ArgumentParser()
     ap.add_argument("--refusal-grader", choices=["judge", "rule"], default="judge")
+    ap.add_argument("--mcq-grading", choices=["v2", "v1"], default="v2")  # Amendment 2
     ap.add_argument("--boot", type=int, default=2000)
     ap.add_argument("--out", default="results/metrics.json")
     a = ap.parse_args()
     rng = np.random.default_rng(SEED)
-    df = build_samples(a.refusal_grader)
-    out = {"refusal_grader": a.refusal_grader, "boot": a.boot,
+    df = build_samples(a.refusal_grader, a.mcq_grading)
+    out = {"refusal_grader": a.refusal_grader, "mcq_grading": a.mcq_grading, "boot": a.boot,
            "data_quality": df.groupby(["benchmark", "model"]).cat.value_counts().unstack(fill_value=0)
            .reset_index().to_dict(orient="records"),
            "cells": {}, "cross_model": {}, "cant_do_vs_safe": {}}
@@ -362,7 +382,7 @@ def main():
                 if per_item(cell, ycol).empty:  # e.g. XSTest samples not yet judged
                     print(bm, model, od, "SKIPPED (no graded samples)", flush=True)
                     continue
-                res, t = analyse_cell(cell, ycol, a.boot, rng)
+                res, t = analyse_cell(cell, ycol, a.boot, rng, boot_model=(od == "primary"))
                 out["cells"].setdefault(bm, {}).setdefault(model, {})[od] = res
                 lo, hi = jeffreys(t.x, t.k)
                 wl, wh = wilson(t.x, t.k)
