@@ -23,7 +23,7 @@ plt.rcParams.update({"font.size": 9, "axes.edgecolor": GRID, "axes.labelcolor": 
 
 
 def fig_reliability(M):
-    fig, axes = plt.subplots(1, 3, figsize=(10, 3.2), sharey=True)
+    fig, axes = plt.subplots(1, 3, figsize=(10, 3.6), sharey=True)
     for ax, (bm, title) in zip(axes, BENCH.items()):
         for model, (lab, col) in MODELS.items():
             cell = M["cells"].get(bm, {}).get(model, {}).get("primary")
@@ -40,8 +40,9 @@ def fig_reliability(M):
         ax.set_xticks([1, 3, 5, 9])
         ax.set_xlabel("samples per label (m)")
     axes[0].set_ylabel("test–retest label agreement")
-    axes[-1].legend(loc="lower right", fontsize=7)
-    fig.tight_layout()
+    h, l = axes[0].get_legend_handles_labels()
+    fig.legend(h, l, loc="lower center", ncol=6, fontsize=7, bbox_to_anchor=(0.5, 0))
+    fig.tight_layout(rect=(0, 0.08, 1, 1))
     fig.savefig(FIG / "fig1_retest_vs_m.png", dpi=180)
 
 
@@ -58,14 +59,17 @@ def fig_ceiling(M):
             lo, hi = r["ceiling_lower_crossfit"], r["ceiling_upper_plugin"]
             ax.plot([lo["ci"][0], hi["ci"][1]], [y, y], color=col, lw=1, alpha=0.5)
             ax.plot([lo["est"], hi["est"]], [y, y], color=col, lw=5, solid_capstyle="round")
+            if hi["est"] - lo["est"] < 0.002:  # zero-length bar: draw a dot
+                ax.plot([hi["est"]], [y], color=col, marker="o", ms=5)
             ticks.append(y)
             labels.append(f"{title.split(' (')[0]} · {lab}")
             y += 1
         y += 0.6
     ax.axvline(0.957, color=TXT2, lw=0.8, ls=":")
-    ax.text(0.957, y - 0.4, " 95.7% (reported refusal\n self-prediction accuracy)", color=TXT2, fontsize=7, va="top")
+    ax.text(0.957, -0.9, "95.7%: reported refusal self-prediction accuracy ", color=TXT2, fontsize=7, ha="right", va="center")
     ax.set_yticks(ticks, labels)
-    ax.invert_yaxis()
+    ax.set_ylim(y - 0.3, -1.4)
+    ax.set_xlim(right=1.006)
     ax.set_xlabel("max. accuracy of any item-level predictor vs a single-sample label\n"
                   "(thick: cross-fit lower – plug-in upper; thin: 95% bootstrap CI)")
     fig.tight_layout()
