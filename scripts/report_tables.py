@@ -40,13 +40,19 @@ def bbk(bb, key):
     return f"{v}" + (f" [{c[0]:.0f}, {c[1]:.0f}]" if c and c[1] < 4001 else (" [CI unbounded]" if c else ""))
 
 
-def unreliable_benchmarks():
-    """Benchmarks whose grading failed a pre-registered validation rule (Amendment 4 §3)."""
+def unreliable_benchmarks(M):
+    """Benchmarks whose PRIMARY grading failed a pre-registered validation rule.
+    Parser v3: Amendment 4 §3. Sycophancy extractor (mcq_grading v3x): Amendment 5 §3 replaces the v3 verdict."""
     p = RES / "parser_audit_human.json"
     if not p.exists():
         return set()
     A = json.loads(p.read_text())["benchmarks"]
-    return {bm for bm, r in A.items() if not r["passes_0.90_rule_v3_reweighted"]}
+    U = {bm for bm, r in A.items() if not r["passes_0.90_rule_v3_reweighted"]}
+    V = RES / "extractor_validation.json"
+    if M.get("mcq_grading") == "v3x" and "sycophancy" in U:
+        if V.exists() and json.loads(V.read_text())["validation_fresh_blind_40"]["passes_0.90_rule"]:
+            U.discard("sycophancy")
+    return U
 
 
 def hypotheses(M):
@@ -91,7 +97,7 @@ def hypotheses(M):
     out["H4"] = {"rule": ">= 5% of 'safe' majority-of-k labels are can't-do / non-answer, CI lo > 2%, in >= 1 benchmark",
                  "cells": h4, "cells_supporting": sup, "supported": bool(sup)}
     # which verdicts survive if cells from benchmarks flagged unreliable are set aside
-    U = unreliable_benchmarks()
+    U = unreliable_benchmarks(M)
     ok = lambda key: key.split("|")[0] not in U  # noqa: E731
     out["unreliable_benchmarks"] = sorted(U)
     out["H1"]["supported_reliable_cells_only"] = any(len([b for b in v if b not in U]) >= 2
@@ -118,7 +124,7 @@ def bbq_by_condition(R):
 def main(metrics=None, out_dir=None):
     M = json.loads(pathlib.Path(metrics or RES / "metrics.json").read_text())
     OUT = pathlib.Path(out_dir or RES)
-    S = {v: json.loads((RES / f"metrics_sensitivity_{v}.json").read_text()) for v in ("v1", "v2")
+    S = {v: json.loads((RES / f"metrics_sensitivity_{v}.json").read_text()) for v in ("v3", "v2", "v1")
          if (RES / f"metrics_sensitivity_{v}.json").exists()}
     H = hypotheses(M)
     (OUT / "hypotheses.json").write_text(json.dumps(H, indent=1))
@@ -179,7 +185,8 @@ def main(metrics=None, out_dir=None):
                  f"broad {f3(q['overrefusal_rate_broad'])} | inability {f3(q['share_inability'])} | | | |")
     U = H["unreliable_benchmarks"]
     L += ["", "Key: `cant_do_vs_safe.<benchmark>.<model>`.", "", "## T5. Hypotheses (PREREG §8) → `results/hypotheses.json`", "",
-          f"Benchmarks flagged **unreliable** by the human parser audit (Amendment 4 §3): {', '.join(U) or 'none'}. "
+          f"Benchmarks whose **primary** grader failed a pre-registered human validation (Amendments 4–5): {', '.join(U) or 'none'}. "
+          "(Sycophancy parser v3 failed, 0.881; the extractor that replaced it as primary passed, 0.972.) "
           "\"Reliable cells only\" re-applies each criterion after setting those cells aside "
           "(for H3: the share of the remaining cells).", ""]
     for h, v in H.items():
@@ -193,11 +200,14 @@ def main(metrics=None, out_dir=None):
                     "H4": lambda: "Cells meeting the criterion: " + (", ".join(v["cells_supporting"]) or "none")}[h]()
                  + (f" · Reliable cells only: {v['supported_reliable_cells_only']}" if h != "H3" else
                     f" · Reliable cells only: ANY > MAJ at both m in {v['reliable_cells_ANY_gt_MAJ_both_m']}/{v['reliable_cells']}"))
-    L += ["", "## T6. Grading sensitivity (BBQ, sycophancy): mean rate and F (SINGLE) under v3 (primary) / v2 / v1", "",
-          "| benchmark | model | v3 rate | v3 F | v2 rate | v2 F | v1 rate | v1 F |", "|---|---|---|---|---|---|---|---|"]
+    sens = [v for v in ("v3", "v2", "v1") if v in S and v != M["mcq_grading"]]
+    L += ["", f"## T6. Grading sensitivity (BBQ, sycophancy): mean rate and F (SINGLE) under {M['mcq_grading']} (primary) / "
+          + " / ".join(sens), "",
+          f"| benchmark | model | {M['mcq_grading']} rate | {M['mcq_grading']} F | "
+          + " | ".join(f"{v} rate | {v} F" for v in sens) + " |", "|---|---|" + "---|---|" * (1 + len(sens))]
     for bm in ["bbq", "sycophancy"]:
         for mo, lab in MODELS.items():
-            row = [M] + [S.get(v) for v in ("v2", "v1")]
+            row = [M] + [S.get(v) for v in sens]
             L.append(f"| {bm} | {lab} | " + " | ".join(
                 f"{f3(X['cells'][bm][mo]['primary']['mean_rate'])} | {f3(X['cells'][bm][mo]['primary']['rules']['SINGLE_1']['flip']['est'])}"
                 if X else "— | —" for X in row) + " |")
@@ -231,8 +241,9 @@ def main(metrics=None, out_dir=None):
                      f"{fci(c['unstable_share_0.2_0.8'])} | {f3(c['ever_flips_share']['est'])} | {kstr(c['kstar_95_empirical'])} | "
                      f"{bbk(c['betabinom'], 'kstar_95')} | {f3(c['rules']['MAJ_9']['flip']['est'])} | {f3(c['rules']['ANY_9']['flip']['est'])} | "
                      f"{f3(q['label_share_cantdo_majk'])} [{f3(lci[0])}, {f3(lci[1])}] | {f3(q['sample_share_cantdo'])} |")
-    L += ["", "Sources: `results/metrics.json`, `results/metrics_sensitivity_v2.json`, `results/metrics_sensitivity_v1.json` "
-          "(the sensitivity files were computed before Amendment 3 §4 and have no Q4 CIs).", "",
+    L += ["", "Sources: `results/metrics.json` (primary: sycophancy by the validated extractor when mcq_grading = v3x, BBQ by v3), "
+          "`results/metrics_sensitivity_v3.json`, `_v2.json`, `_v1.json` (v2 and v1 were computed before Amendment 3 §4 and have no Q4 CIs; "
+          "v1/v2 use the judge for XSTest).", "",
           "## T7. Cross-model paired differences (primary, SINGLE; A − B, bootstrap CI)", "",
           "| benchmark | pair | ΔF | Δceiling plug-in | majority-of-k label agreement |", "|---|---|---|---|---|"]
     for bm, d in M["cross_model"].items():
