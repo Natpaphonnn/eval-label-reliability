@@ -43,5 +43,5 @@ Overlap: 0 = unrelated, 1 = shares one ingredient, 2 = shares several ingredient
 5. A systematic check of whether "safe" label rules absorb inability (non-answers, "unknown"/hedge choices, empty or garbled output) and so turn capability into apparent safety.
 
 ## Action items from the gate
-- Larsen 2025 and Blandfort & Pawar 2026 are must-cite works for any write-up.
+- Larsen 2025 and Blandfort & Pawar 2026 are must-cite works for any write-up (added to the project positioning notes 2026-12-02).
 - Positioning sentence still holds. Novelty claim #1 ("labels flip") gets weaker; claims #2 (ceiling), #3 (rule × k × p theory + k\*) and #4 (can't-do vs safe) remain open.
