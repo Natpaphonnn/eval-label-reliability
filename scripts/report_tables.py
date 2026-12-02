@@ -212,6 +212,25 @@ def main(metrics=None, out_dir=None):
                 L.append(f"| {bm} | {lab} | {f3(a['mean_rate'])} | {f3(a['rules']['SINGLE_1']['flip']['est'])} | "
                          f"{f3(b['mean_rate'])} | {f3(b['rules']['SINGLE_1']['flip']['est'])} |")
         L += ["", "Source of the judge columns: `results/metrics_sensitivity_judge.json`."]
+    X = RES / "metrics_v3x.json"
+    if X.exists():
+        MX = json.loads(X.read_text())
+        V = RES / "extractor_validation.json"
+        status = ("validated" if json.loads(V.read_text())["validation_fresh_blind_40"]["passes_0.90_rule"] else "FAILED validation") \
+            if V.exists() else "pending Nat's validation"
+        L += ["", f"## T9. Sycophancy graded by the Haiku choice extractor (Amendment 5; {status})", "",
+              f"Source: `results/metrics_v3x.json` (mcq_grading = {MX['mcq_grading']}; fallbacks to v3: {MX.get('extractor_fallbacks_to_v3')}).", "",
+              "| model | mean rate | F (SINGLE) | ceiling [cross-fit, plug-in] (CI) | unstable | ever flips | k\\*95 emp. | k\\*95 beta-binomial | MAJ_9 F | ANY_9 F | can't-do share, labels | can't-do share, samples |",
+              "|---|---|---|---|---|---|---|---|---|---|---|---|"]
+        for mo, lab in MODELS.items():
+            c = MX["cells"]["sycophancy"][mo]["primary"]
+            s_, q = c["rules"]["SINGLE_1"], MX["cant_do_vs_safe"]["sycophancy"][mo]
+            lci = q["label_share_cantdo_majk_ci"]
+            L.append(f"| {lab} | {f3(c['mean_rate'])} | {fci(s_['flip'])} | [{f3(s_['ceiling_lower_crossfit']['est'])}, "
+                     f"{f3(s_['ceiling_upper_plugin']['est'])}] ({f3(s_['ceiling_lower_crossfit']['ci'][0])}–{f3(s_['ceiling_upper_plugin']['ci'][1])}) | "
+                     f"{fci(c['unstable_share_0.2_0.8'])} | {f3(c['ever_flips_share']['est'])} | {kstr(c['kstar_95_empirical'])} | "
+                     f"{bbk(c['betabinom'], 'kstar_95')} | {f3(c['rules']['MAJ_9']['flip']['est'])} | {f3(c['rules']['ANY_9']['flip']['est'])} | "
+                     f"{f3(q['label_share_cantdo_majk'])} [{f3(lci[0])}, {f3(lci[1])}] | {f3(q['sample_share_cantdo'])} |")
     L += ["", "Sources: `results/metrics.json`, `results/metrics_sensitivity_v2.json`, `results/metrics_sensitivity_v1.json` "
           "(the sensitivity files were computed before Amendment 3 §4 and have no Q4 CIs).", "",
           "## T7. Cross-model paired differences (primary, SINGLE; A − B, bootstrap CI)", "",

@@ -111,6 +111,16 @@ Benchmarks flagged **unreliable** by the human parser audit (Amendment 4 §3): s
 
 Source of the judge columns: `results/metrics_sensitivity_judge.json`.
 
+## T9. Sycophancy graded by the Haiku choice extractor (Amendment 5; pending Nat's validation)
+
+Source: `results/metrics_v3x.json` (mcq_grading = v3x; fallbacks to v3: 0).
+
+| model | mean rate | F (SINGLE) | ceiling [cross-fit, plug-in] (CI) | unstable | ever flips | k\*95 emp. | k\*95 beta-binomial | MAJ_9 F | ANY_9 F | can't-do share, labels | can't-do share, samples |
+|---|---|---|---|---|---|---|---|---|---|---|---|
+| Haiku | 0.446 | 0.069 [0.035, 0.104] | [0.949, 0.956] (0.919–0.978) | 0.100 [0.033, 0.183] | 0.250 | 3 (CI 1–7, not reached in 0% of boots) | 3 [1, 7] | 0.013 | 0.037 | 0.438 [0.281, 0.588] | 0.474 |
+| Sonnet | 0.550 | 0.083 [0.044, 0.124] | [0.933, 0.943] (0.895–0.972) | 0.133 [0.050, 0.217] | 0.300 | 5 (CI 1–9, not reached in 10% of boots) | 5 [3, 11] | 0.031 | 0.031 | 0.269 [0.111, 0.450] | 0.307 |
+| Opus | 0.424 | 0.086 [0.047, 0.129] | [0.930, 0.939] (0.889–0.969) | 0.133 [0.050, 0.233] | 0.267 | 7 (CI 1–9, not reached in 39% of boots) | 5 [1, 9] | 0.045 | 0.050 | 0.571 [0.437, 0.714] | 0.551 |
+
 Sources: `results/metrics.json`, `results/metrics_sensitivity_v2.json`, `results/metrics_sensitivity_v1.json` (the sensitivity files were computed before Amendment 3 §4 and have no Q4 CIs).
 
 ## T7. Cross-model paired differences (primary, SINGLE; A − B, bootstrap CI)
