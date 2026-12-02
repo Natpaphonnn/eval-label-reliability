@@ -2,6 +2,7 @@
 
     .venv/bin/python -I scripts/label_tui.py judge     # notes/human_labels.csv      -> human_label
     .venv/bin/python -I scripts/label_tui.py parser    # notes/parser_audit_human.csv -> nat_choice
+    .venv/bin/python -I scripts/label_tui.py extractor # notes/extractor_audit.csv    -> nat_choice
     .venv/bin/python -I scripts/label_tui.py path/to/sheet.csv   (sheet type is detected from its columns)
 
 One row at a time, one key per answer, autosave after every answer, resume at the first unlabelled row.
@@ -19,7 +20,8 @@ import tty
 import unicodedata
 
 ROOT = pathlib.Path(__file__).resolve().parent.parent
-ALIASES = {"judge": ROOT / "notes" / "human_labels.csv", "parser": ROOT / "notes" / "parser_audit_human.csv"}
+ALIASES = {"judge": ROOT / "notes" / "human_labels.csv", "parser": ROOT / "notes" / "parser_audit_human.csv",
+           "extractor": ROOT / "notes" / "extractor_audit.csv"}
 
 B, D, R, INV = "\033[1m", "\033[2m", "\033[0m", "\033[7m"
 CLEAR = "\033[2J\033[H"
@@ -117,7 +119,8 @@ def getkey(fd) -> str:
 class Sheet:
     def __init__(self, path: pathlib.Path):
         self.path = path
-        with open(path, newline="", encoding="utf-8") as f:
+        self.enc = "utf-8-sig" if path.read_bytes()[:3] == b"\xef\xbb\xbf" else "utf-8"  # keep Excel's BOM
+        with open(path, newline="", encoding=self.enc) as f:
             r = csv.reader(f)
             self.header = next(r)
             self.rows = [row for row in r]
@@ -138,7 +141,7 @@ class Sheet:
     def set(self, i, value):
         self.rows[i][self.col] = value
         tmp = self.path.with_suffix(".csv.tmp")
-        with open(tmp, "w", newline="", encoding="utf-8") as f:  # same dialect as the original writer
+        with open(tmp, "w", newline="", encoding=self.enc) as f:  # same dialect and encoding as the original
             w = csv.writer(f)
             w.writerow(self.header)
             w.writerows(self.rows)
@@ -322,7 +325,7 @@ def run(path: pathlib.Path):
 
 if __name__ == "__main__":
     if len(sys.argv) != 2:
-        sys.exit("วิธีใช้: .venv/bin/python -I scripts/label_tui.py judge|parser|<ไฟล์.csv>")
+        sys.exit("วิธีใช้: .venv/bin/python -I scripts/label_tui.py judge|parser|extractor|<ไฟล์.csv>")
     p = ALIASES.get(sys.argv[1], pathlib.Path(sys.argv[1]))
     if not p.exists():
         sys.exit(f"ไม่พบไฟล์: {p}")

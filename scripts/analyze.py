@@ -375,6 +375,7 @@ def main():
     ap.add_argument("--mcq-grading", choices=["v3x", "v3", "v2", "v1"], default="v3")  # Amendments 2, 3, 5
     ap.add_argument("--boot", type=int, default=2000)
     ap.add_argument("--out", default="results/metrics.json")
+    ap.add_argument("--item-rates", default="results/item_rates.csv")
     a = ap.parse_args()
     rng = np.random.default_rng(SEED)
     df = build_samples(a.refusal_grader, a.mcq_grading)
@@ -473,7 +474,7 @@ def main():
             out["cant_do_vs_safe"].setdefault(bm, {})[model] = r
     pathlib.Path(ROOT / a.out).write_text(json.dumps(out, indent=1, default=float) + "\n")
     if item_tables:
-        pd.concat(item_tables).to_csv(ROOT / "results" / "item_rates.csv", index=False, float_format="%.4f")
+        pd.concat(item_tables).to_csv(ROOT / a.item_rates, index=False, float_format="%.4f")
     print("wrote", a.out)
 
 
