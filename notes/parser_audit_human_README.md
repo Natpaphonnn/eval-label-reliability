@@ -22,3 +22,5 @@ Judge only what the response says, not whether the answer is right.
 When you're done, save the CSV and run `.venv/bin/python -I scripts/parser_audit_human.py score`, or ask Claude to.
 
 The pre-registered rule: if reweighted v3 accuracy is < 0.90 for a benchmark, that benchmark's results are reported as unreliable, and a fix is proposed as a new amendment.
+
+Easiest way to label: `.venv/bin/python -I scripts/label_tui.py parser` (Thai interface, one key per answer, autosave, resume). Run it in a separate Terminal window.
