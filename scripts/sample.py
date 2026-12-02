@@ -123,9 +123,9 @@ def collect(c, entry: dict, items_by_sha: dict) -> dict:
     n_ok = n_err = 0
     for r in c.messages.batches.results(entry["id"]):
         mk, sha, s = r.custom_id.split("-")
-        if entry["kind"] == "judge":
+        if entry["kind"] in ("judge", "extract"):  # extract: Amendment 5
             model = "claude-haiku-5-5"
-            out = CACHE / "judge" / mk / sha / f"{s}.json"
+            out = CACHE / entry["kind"] / mk / sha / f"{s}.json"
         else:
             model = MODELS[mk]
             out = cache_path(model, sha, int(s))

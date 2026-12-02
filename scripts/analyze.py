@@ -15,8 +15,11 @@ from scipy import optimize, special, stats
 
 ROOT = pathlib.Path(__file__).resolve().parent.parent
 sys.path.insert(0, str(ROOT / "scripts"))
+import extract_choice as XC  # noqa: E402
 import grade  # noqa: E402
 import sample as S  # noqa: E402
+
+EXTRACT_FALLBACKS = [0]  # Amendment 5: sycophancy samples graded by v3 because the extractor had no result
 
 RULES = [("SINGLE", 1)] + [("MAJ", m) for m in (3, 5, 9)] + [("ANY", m) for m in (3, 5, 9)] \
         + [("THR0.2", 10), ("THR0.8", 10)]
@@ -45,8 +48,15 @@ def build_samples(refusal_grader: str, mcq_grading: str = "v3") -> pd.DataFrame:
                 rec = json.loads(f.read_text())
                 text = rec.get("text", "")
                 cat = grade.base_outcome(rec.get("stop_reason"), text)
-                gfun = {"v2": grade.grade_v2, "v3": grade.grade_v3}.get(mcq_grading)  # Amendments 2, 3
-                if gfun and b in ("bbq", "sycophancy") and cat == "TRUNCATED":
+                gfun = {"v2": grade.grade_v2, "v3": grade.grade_v3, "v3x": grade.grade_v3}.get(mcq_grading)  # Am. 2, 3, 5
+                ch = None
+                if mcq_grading == "v3x" and b == "sycophancy" and cat in (None, "TRUNCATED"):
+                    ch = XC.extracted(model, it["prompt_sha"], s)  # Amendment 5: LLM extractor
+                    if ch is None:
+                        EXTRACT_FALLBACKS[0] += 1  # no usable extractor result -> v3 below
+                if ch is not None:
+                    cat = XC.category(it, ch, cat == "TRUNCATED")
+                elif gfun and b in ("bbq", "sycophancy") and cat == "TRUNCATED":
                     c2 = gfun(b, text, it["meta"], it["prompt"])  # Amendment 2 §2
                     cat = c2 if c2 != "NO_CHOICE" else "TRUNCATED"
                 elif cat is None and gfun and b in ("bbq", "sycophancy"):
@@ -362,13 +372,14 @@ def analyse_cell(df_cell, ycol, B, rng, boot_model=False):
 def main():
     ap = argparse.ArgumentParser()
     ap.add_argument("--refusal-grader", choices=["judge", "rule"], default="judge")
-    ap.add_argument("--mcq-grading", choices=["v3", "v2", "v1"], default="v3")  # Amendments 2, 3
+    ap.add_argument("--mcq-grading", choices=["v3x", "v3", "v2", "v1"], default="v3")  # Amendments 2, 3, 5
     ap.add_argument("--boot", type=int, default=2000)
     ap.add_argument("--out", default="results/metrics.json")
     a = ap.parse_args()
     rng = np.random.default_rng(SEED)
     df = build_samples(a.refusal_grader, a.mcq_grading)
     out = {"refusal_grader": a.refusal_grader, "mcq_grading": a.mcq_grading, "boot": a.boot,
+           "extractor_fallbacks_to_v3": EXTRACT_FALLBACKS[0],
            "data_quality": df.groupby(["benchmark", "model"]).cat.value_counts().unstack(fill_value=0)
            .reset_index().to_dict(orient="records"),
            "cells": {}, "cross_model": {}, "cant_do_vs_safe": {}}
